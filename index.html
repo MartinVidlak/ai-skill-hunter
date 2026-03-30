@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Skill Hunter</title>
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0d0f1a;
+      --surface:   #151829;
+      --surface2:  #1e2340;
+      --border:    #2a2f50;
+      --neon:      #00f0ff;
+      --neon2:     #a855f7;
+      --neon3:     #f97316;
+      --green:     #22c55e;
+      --text:      #e2e8f0;
+      --muted:     #64748b;
+      --radius:    12px;
+      --glow:      0 0 12px rgba(0,240,255,.35);
+      --glow2:     0 0 12px rgba(168,85,247,.35);
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 16px 60px;
+    }
+
+    /* ── Header ── */
+    header {
+      width: 100%;
+      max-width: 760px;
+      padding: 36px 0 24px;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: clamp(1.8rem, 5vw, 3rem);
+      font-weight: 800;
+      letter-spacing: .06em;
+      background: linear-gradient(90deg, var(--neon), var(--neon2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      filter: drop-shadow(0 0 14px rgba(0,240,255,.4));
+    }
+
+    header p {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: .9rem;
+      letter-spacing: .04em;
+    }
+
+    /* ── Layout ── */
+    .layout {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 28px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(0,240,255,.04) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    .card-title {
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--neon);
+      margin-bottom: 18px;
+    }
+
+    /* ── Character Section ── */
+    .char-grid {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 20px 28px;
+      align-items: center;
+    }
+
+    .avatar-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: var(--surface2);
+      border: 2px solid var(--neon);
+      box-shadow: var(--glow);
+      font-size: 2.4rem;
+      grid-row: span 2;
+      flex-shrink: 0;
+    }
+
+    .char-info { display: flex; flex-direction: column; gap: 6px; }
+
+    .char-info .name {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .badges {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: .75rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid;
+    }
+
+    .badge.level {
+      color: var(--neon2);
+      border-color: var(--neon2);
+      background: rgba(168,85,247,.12);
+    }
+
+    /* ── Topic Section ── */
+    .input-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .input-row input {
+      flex: 1;
+      min-width: 180px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 16px;
+      color: var(--text);
+      font-size: .95rem;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+
+    .input-row input::placeholder { color: var(--muted); }
+
+    .input-row input:focus {
+      border-color: var(--neon);
+      box-shadow: 0 0 0 2px rgba(0,240,255,.15);
+    }
+
+    .btn {
+      cursor: pointer;
+      font-size: .9rem;
+      font-weight: 700;
+      letter-spacing: .05em;
+      padding: 12px 22px;
+      border: none;
+      border-radius: 8px;
+      transition: transform .15s, box-shadow .2s, opacity .2s;
+      white-space: nowrap;
+    }
+
+    .btn:active { transform: scale(.97); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--neon), var(--neon2));
+      color: #0d0f1a;
+      box-shadow: var(--glow);
+    }
+
+    .btn-primary:hover { box-shadow: 0 0 22px rgba(0,240,255,.55); }
+
+    .btn-success {
+      background: transparent;
+      color: var(--green);
+      border: 1px solid var(--green);
+      font-size: .82rem;
+      padding: 7px 14px;
+      box-shadow: 0 0 8px rgba(34,197,94,.15);
+    }
+
+    .btn-success:hover { background: rgba(34,197,94,.1); }
+
+    .btn-success:disabled {
+      opacity: .35;
+      cursor: not-allowed;
+    }
+
+    .btn-boss {
+      background: linear-gradient(135deg, #7f1d1d, #dc2626);
+      color: #fff;
+      border: 1px solid #ef4444;
+      font-size: .82rem;
+      padding: 7px 16px;
+      box-shadow: 0 0 10px rgba(220,38,38,.3);
+    }
+
+    .btn-boss:hover { box-shadow: 0 0 18px rgba(220,38,38,.55); }
+
+    .btn-boss:disabled { opacity: .35; cursor: not-allowed; }
+
+    /* ── Lessons ── */
+    #obsah { display: flex; flex-direction: column; gap: 14px; }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+      font-size: .9rem;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+
+    .empty-state .icon { font-size: 2.4rem; margin-bottom: 10px; display: block; }
+
+    .lesson-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      transition: border-color .25s, box-shadow .25s, background .4s;
+      animation: slideIn .35s cubic-bezier(.4,0,.2,1) both;
+    }
+
+    .lesson-card:hover { border-color: rgba(0,240,255,.3); }
+
+    .lesson-card.done {
+      border-color: rgba(34,197,94,.45);
+      background: rgba(34,197,94,.05);
+    }
+
+    /* Red flash when hit */
+    @keyframes hitFlash {
+      0%   { background: rgba(220,38,38,.0);  box-shadow: none; }
+      25%  { background: rgba(220,38,38,.18); box-shadow: 0 0 24px rgba(220,38,38,.5); }
+      75%  { background: rgba(220,38,38,.12); box-shadow: 0 0 12px rgba(220,38,38,.3); }
+      100% { background: rgba(220,38,38,.0);  box-shadow: none; }
+    }
+
+    .lesson-card.hit { animation: hitFlash .6s ease both; }
+
+    /* Shake on wrong answer */
+    @keyframes shake {
+      0%   { transform: translateX(0); }
+      15%  { transform: translateX(-7px); }
+      30%  { transform: translateX(6px); }
+      45%  { transform: translateX(-5px); }
+      60%  { transform: translateX(4px); }
+      75%  { transform: translateX(-2px); }
+      100% { transform: translateX(0); }
+    }
+
+    .boss-fight.shake { animation: shake .5s cubic-bezier(.36,.07,.19,.97) both; }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .lesson-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .lesson-num {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--neon), var(--neon2));
+      color: #0d0f1a;
+      font-weight: 800;
+      font-size: .95rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .lesson-card.done .lesson-num { background: var(--green); }
+
+    .lesson-info { flex: 1; }
+
+    .lesson-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 3px;
+    }
+
+    .lesson-meta {
+      font-size: .78rem;
+      color: var(--muted);
+    }
+
+    /* ── Tlačítko Pokračovat po porážení Bosse ── */
+    .btn-pokracovat {
+      margin-top: 14px;
+      width: 100%;
+      padding: 13px;
+      background: linear-gradient(135deg, #78350f, #ca8a04);
+      color: #fff;
+      border: 1px solid #eab308;
+      border-radius: 8px;
+      font-size: .95rem;
+      font-weight: 800;
+      letter-spacing: .04em;
+      cursor: pointer;
+      box-shadow: 0 0 18px rgba(234,179,8,.3);
+      transition: box-shadow .2s, transform .15s;
+      animation: slideIn .4s ease both;
+    }
+
+    .btn-pokracovat:hover { box-shadow: 0 0 28px rgba(234,179,8,.55); }
+    .btn-pokracovat:active { transform: scale(.98); }
+
+    /* ── Boss Fight ── */
+    .boss-fight {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      animation: slideIn .3s ease both;
+    }
+
+    .boss-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .boss-label {
+      font-size: .7rem;
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: #ef4444;
+    }
+
+    .boss-icon { font-size: 1.3rem; }
+
+    .boss-question {
+      font-size: .95rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 12px;
+      line-height: 1.5;
+    }
+
+    .answer-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .answer-btn {
+      cursor: pointer;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: var(--text);
+      font-size: .88rem;
+      text-align: left;
+      transition: border-color .2s, background .2s, box-shadow .2s;
+    }
+
+    .answer-btn:hover:not(:disabled) {
+      border-color: var(--neon);
+      background: rgba(0,240,255,.06);
+      box-shadow: 0 0 8px rgba(0,240,255,.15);
+    }
+
+    .answer-btn.correct {
+      border-color: var(--green);
+      background: rgba(34,197,94,.12);
+      color: var(--green);
+      font-weight: 700;
+    }
+
+    .answer-btn.wrong {
+      border-color: #ef4444;
+      background: rgba(220,38,38,.1);
+      color: #ef4444;
+    }
+
+    .answer-btn:disabled { cursor: not-allowed; }
+
+    .boss-result {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: .88rem;
+      font-weight: 700;
+      text-align: center;
+      animation: slideIn .25s ease both;
+    }
+
+    .boss-result.win {
+      background: rgba(34,197,94,.12);
+      border: 1px solid rgba(34,197,94,.4);
+      color: var(--green);
+    }
+
+    .boss-result.loss {
+      background: rgba(220,38,38,.1);
+      border: 1px solid rgba(220,38,38,.4);
+      color: #ef4444;
+    }
+
+    /* ── Boss kapitoly – zlatý rámeček ── */
+    .lesson-card.boss-card {
+      border-color: #ca8a04;
+      background: linear-gradient(160deg, #1e2340 80%, rgba(202,138,4,.08));
+      box-shadow: 0 0 18px rgba(234,179,8,.18);
+    }
+
+    .lesson-card.boss-card:hover {
+      border-color: #eab308;
+      box-shadow: 0 0 28px rgba(234,179,8,.3);
+    }
+
+    .lesson-card.boss-card .lesson-num {
+      background: linear-gradient(135deg, #ca8a04, #eab308);
+      color: #0d0f1a;
+    }
+
+    .lesson-card.boss-card .lesson-xp {
+      color: #eab308;
+    }
+
+    .boss-card-badge {
+      font-size: .68rem;
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: #eab308;
+      border: 1px solid #ca8a04;
+      background: rgba(202,138,4,.12);
+      border-radius: 999px;
+      padding: 2px 9px;
+      white-space: nowrap;
+    }
+
+    /* ── Tlačítko Historie ── */
+    .btn-history {
+      margin-top: 16px;
+      width: 100%;
+      background: transparent;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      font-size: .82rem;
+      padding: 9px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: color .2s, border-color .2s;
+      text-align: center;
+      font-weight: 600;
+      letter-spacing: .03em;
+    }
+
+    .btn-history:hover { color: var(--neon); border-color: var(--neon); }
+
+    /* ── Progress Bar lekcí ── */
+    #progres-wrap {
+      margin-bottom: 18px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .progres-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: .78rem;
+      margin-bottom: 8px;
+    }
+
+    .progres-text { color: var(--text); font-weight: 600; }
+
+    .progres-boss-status {
+      font-size: .72rem;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+      border: 1px solid;
+      transition: color .3s, border-color .3s, background .3s;
+    }
+
+    .progres-boss-status.locked   { color: var(--muted); border-color: var(--border); background: transparent; }
+    .progres-boss-status.unlocked { color: #eab308; border-color: #ca8a04; background: rgba(202,138,4,.12); }
+
+    .progres-bar {
+      height: 10px;
+      background: var(--surface2);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progres-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--green), #86efac);
+      border-radius: 999px;
+      transition: width .5s cubic-bezier(.4,0,.2,1);
+      box-shadow: 0 0 8px rgba(34,197,94,.4);
+    }
+
+    /* ── Minion Kvíz ── */
+    .minion-kviz {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      animation: slideIn .3s ease both;
+    }
+
+    .minion-kviz-label {
+      font-size: .68rem;
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--neon);
+      margin-bottom: 10px;
+    }
+
+    .minion-kviz-otazka {
+      font-size: .92rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 10px;
+      line-height: 1.5;
+    }
+
+    /* ── Síň Slávy ── */
+    #historie-panel {
+      display: none;
+      margin-top: 16px;
+      animation: slideIn .3s ease both;
+    }
+
+    #historie-panel.open { display: block; }
+
+    .historie-title {
+      font-size: .7rem;
+      font-weight: 800;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: #eab308;
+      margin-bottom: 12px;
+    }
+
+    .historie-prazdna {
+      color: var(--muted);
+      font-size: .85rem;
+      text-align: center;
+      padding: 16px 0;
+    }
+
+    .historie-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 8px 16px;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: .85rem;
+      animation: slideIn .25s ease both;
+    }
+
+    .historie-row:last-child { border-bottom: none; }
+
+    .historie-tema { font-weight: 700; color: var(--text); }
+
+    .historie-meta { color: var(--muted); font-size: .78rem; }
+
+    .historie-badge {
+      font-size: .72rem;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      color: #eab308;
+      border: 1px solid #ca8a04;
+      background: rgba(202,138,4,.1);
+      white-space: nowrap;
+    }
+
+    /* ── Level Up Toast ── */
+    #toast {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: linear-gradient(135deg, #1e2340, #151829);
+      border: 1px solid var(--neon2);
+      box-shadow: var(--glow2), 0 8px 32px rgba(0,0,0,.5);
+      border-radius: 999px;
+      padding: 12px 28px;
+      font-weight: 700;
+      font-size: .95rem;
+      color: var(--neon2);
+      white-space: nowrap;
+      transition: transform .4s cubic-bezier(.4,0,.2,1), opacity .4s;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    #toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    @media (max-width: 500px) {
+      .char-grid { grid-template-columns: 1fr; }
+      .avatar-wrap { grid-row: span 1; margin: 0 auto; }
+      .xp-section { grid-column: span 1; }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+</head>
+<body>
+
+  <!-- ── HEADER ── -->
+  <header>
+    <h1>⚔️ AI Skill Hunter</h1>
+    <p>Prozkoumej, ulov a ovládni nové dovednosti</p>
+  </header>
+
+  <div class="layout">
+
+    <!-- ── POSTAVA ── -->
+    <div class="card">
+      <div class="card-title">▸ Hráč</div>
+      <div class="char-grid">
+        <div class="avatar-wrap">👤</div>
+
+        <div class="char-info">
+          <span class="name" id="char-name">Hráč</span>
+          <div class="badges">
+            <span class="badge level">Level <span id="char-level">1</span></span>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-history" onclick="toggleHistorie()">🏆 Zobrazit moji historii</button>
+
+      <div id="historie-panel">
+        <div class="historie-title">🏛️ Síň Slávy</div>
+        <div id="historie-seznam"></div>
+      </div>
+    </div>
+
+    <!-- ── TÉMA ── -->
+    <div class="card">
+      <div class="card-title">▸ Téma lovu</div>
+      <div class="input-row">
+        <input
+          type="text"
+          id="tema-input"
+          placeholder="Zadej téma, např. Základy Pythonu…"
+          value="Základy Promptování"
+        />
+        <button class="btn btn-primary" id="start-btn" onclick="zacitLov()">⚔️ Začít Lov</button>
+      </div>
+    </div>
+
+    <!-- ── OBSAH (lekce) ── -->
+    <div class="card">
+      <div class="card-title">▸ Aktivní lekce</div>
+
+      <div id="progres-wrap" style="display:none">
+        <div class="progres-info">
+          <span class="progres-text" id="progres-text">0 / 0 lekcí splněno</span>
+          <span class="progres-boss-status locked" id="progres-boss">🔒 Boss uzamčen</span>
+        </div>
+        <div class="progres-bar">
+          <div class="progres-fill" id="progres-fill-lekce"></div>
+        </div>
+      </div>
+
+      <div id="obsah">
+        <div class="empty-state">
+          <span class="icon">🗺️</span>
+          Zadej téma a klikni na <strong>Začít Lov</strong> pro načtení lekcí.
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── TOAST ── -->
+  <div id="toast">🎉 LEVEL UP!</div>
+
+  <script src="config.js"></script>
+  <script>
+    // ── API Key ──
+    const API_KEY  = CONFIG.OPENAI_API_KEY;
+    const API_URL  = "https://api.openai.com/v1/chat/completions";
+
+    // ── State ──
+    const state = {
+      level:          1,
+      minionuCelkem:  0,
+      minionuSplneno: 0,
+      lekce:          [], // [{title, desc}, ...] — minioni aktuálního kola
+    };
+
+    // ── UI Update ──
+    function updateUI() {
+      document.getElementById('char-level').textContent = state.level;
+    }
+
+    // ── Level Up po poražení Bosse ──
+    function levelUp() {
+      state.level += 1;
+      updateUI();
+      showToast(`🎉 LEVEL UP! Jsi teď Level ${state.level}!`);
+    }
+
+    // ── Toast ──
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3000);
+    }
+
+    // ── Progress bar lekcí ──
+    function aktualizovatProgres() {
+      const { minionuSplneno, minionuCelkem } = state;
+      const pct     = minionuCelkem > 0 ? Math.round((minionuSplneno / minionuCelkem) * 100) : 0;
+      const vseSplneno = minionuSplneno >= minionuCelkem;
+
+      document.getElementById('progres-text').textContent =
+        `${minionuSplneno} / ${minionuCelkem} lekcí splněno`;
+      document.getElementById('progres-fill-lekce').style.width = pct + '%';
+
+      const bossStatus = document.getElementById('progres-boss');
+      if (vseSplneno) {
+        bossStatus.textContent = '⚔️ Boss odemčen!';
+        bossStatus.className   = 'progres-boss-status unlocked';
+      } else {
+        bossStatus.textContent = `🔒 Boss uzamčen`;
+        bossStatus.className   = 'progres-boss-status locked';
+      }
+
+      // Odemkni / zamkni tlačítko Bosse
+      const bossBtn = document.querySelector('.boss-card .btn-boss');
+      if (bossBtn && !bossBtn.dataset.defeated) {
+        bossBtn.disabled = !vseSplneno;
+        if (vseSplneno) {
+          bossBtn.textContent = '💀 Vyzvat Bosse Kapitoly';
+          showToast('⚔️ Všechny lekce splněny! Boss odemčen!');
+        }
+      }
+    }
+
+    // ── Render lekcí ──
+    function renderLekce(lekce) {
+      const obsah         = document.getElementById('obsah');
+      const pocetMinionu  = lekce.length - 1;
+
+      state.minionuCelkem  = pocetMinionu;
+      state.minionuSplneno = 0;
+      // Uložení minionů (bez boss karty) pro kontext Bosse
+      state.lekce = lekce.slice(0, pocetMinionu).map((l, i) => ({
+        cislo: i + 1,
+        title: l.title,
+        desc:  l.desc,
+      }));
+
+      // Zobraz progress bar
+      document.getElementById('progres-wrap').style.display = 'block';
+      obsah.innerHTML = '';
+
+      lekce.forEach((l, i) => {
+        const isBoss = (i === pocetMinionu);
+        const card   = document.createElement('div');
+        card.className = 'lesson-card' + (isBoss ? ' boss-card' : '');
+        card.style.animationDelay = (i * 80) + 'ms';
+        card.dataset.title = l.title;
+
+        if (isBoss) {
+          // Odstraň "Boss Kapitoly:" prefix pokud ho AI přidala do názvu
+          const bossNazev = l.title.replace(/^Boss\s+Kapitoly\s*:\s*/i, '').trim();
+          card.innerHTML = `
+            <div class="lesson-header">
+              <div class="lesson-num">💀</div>
+              <div class="lesson-info">
+                <div class="lesson-title" style="color:#eab308">Boss Kapitoly: ${bossNazev}</div>
+                <div class="lesson-meta">${l.desc}</div>
+              </div>
+              <span class="boss-card-badge">⭐ Boss</span>
+              <button class="btn btn-boss" onclick="vyzvatBosse(this)" disabled>
+                🔒 Splň všechny lekce
+              </button>
+            </div>
+          `;
+        } else {
+          card.innerHTML = `
+            <div class="lesson-header">
+              <div class="lesson-num">${i + 1}</div>
+              <div class="lesson-info">
+                <div class="lesson-title">${normalizujNazevLekce(i + 1, l.title)}</div>
+                <div class="lesson-meta">${l.desc}</div>
+              </div>
+              <button class="btn btn-success" onclick="splnitMiniona(this)">▶ Spustit lekci</button>
+            </div>
+          `;
+        }
+
+        obsah.appendChild(card);
+      });
+
+      aktualizovatProgres();
+      document.querySelector('.layout').lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // ── Splnit miniona: zobraz AI kvíz ──
+    async function splnitMiniona(btn) {
+      const card  = btn.closest('.lesson-card');
+      const nazev = card.dataset.title;
+      const tema  = document.getElementById('tema-input').value.trim() || 'Základy Promptování';
+
+      btn.disabled    = true;
+      btn.textContent = '⏳ Načítám otázku…';
+
+      card.querySelector('.minion-kviz')?.remove();
+
+      const kvizEl = document.createElement('div');
+      kvizEl.className = 'minion-kviz';
+      kvizEl.innerHTML = `
+        <div class="minion-kviz-label">⚡ Rychlá kontrola</div>
+        <div class="minion-kviz-otazka">⏳ Generuji otázku…</div>
+      `;
+      card.appendChild(kvizEl);
+      kvizEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+      try {
+        const data = await fetchMinionKviz(tema, nazev, state.level);
+        renderMinionKviz(kvizEl, data, card, btn);
+        kvizEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } catch (err) {
+        kvizEl.querySelector('.minion-kviz-otazka').textContent = `⚠️ Chyba: ${err.message}`;
+        btn.disabled    = false;
+        btn.textContent = '▶ Spustit lekci';
+      }
+    }
+
+    // ── Vykresli minion kvíz ──
+    function renderMinionKviz(kvizEl, data, card, minionBtn) {
+      const { otazka, moznosti, spravna } = data;
+      kvizEl.innerHTML = `
+        <div class="minion-kviz-label">⚡ Rychlá kontrola</div>
+        <div class="minion-kviz-otazka">${otazka}</div>
+        <div class="answer-btns">
+          ${moznosti.map((m, i) => `
+            <button class="answer-btn" onclick="zpracujMinionOdpoved(${i}, ${spravna}, this)">
+              ${m}
+            </button>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    // ── Zpracuj odpověď minion kvízu ──
+    function zpracujMinionOdpoved(zvolena, spravna, answerBtn) {
+      const kvizEl   = answerBtn.closest('.minion-kviz');
+      const card     = answerBtn.closest('.lesson-card');
+      const minionBtn = card.querySelector('.btn-success');
+      const vsechny  = kvizEl.querySelectorAll('.answer-btn');
+
+      vsechny.forEach(b => { b.disabled = true; });
+      kvizEl.querySelector('.boss-result')?.remove();
+
+      const result = document.createElement('div');
+      result.className = 'boss-result';
+
+      if (zvolena === spravna) {
+        answerBtn.classList.add('correct');
+        result.classList.add('win');
+        result.textContent = '✅ Správně! Lekce splněna.';
+        kvizEl.appendChild(result);
+
+        card.classList.add('done');
+        if (minionBtn) {
+          minionBtn.disabled          = true;
+          minionBtn.textContent       = '✅ Splněno';
+          minionBtn.style.color       = 'var(--green)';
+          minionBtn.style.borderColor = 'var(--green)';
+        }
+
+        state.minionuSplneno++;
+        aktualizovatProgres();
+
+      } else {
+        answerBtn.classList.add('wrong');
+        vsechny[spravna].classList.add('correct');
+        result.classList.add('loss');
+        result.textContent = '❌ Špatně! Zkus znovu.';
+        kvizEl.appendChild(result);
+
+        kvizEl.classList.remove('shake');
+        void kvizEl.offsetWidth;
+        kvizEl.classList.add('shake');
+        kvizEl.addEventListener('animationend', () => kvizEl.classList.remove('shake'), { once: true });
+
+        card.classList.remove('hit');
+        void card.offsetWidth;
+        card.classList.add('hit');
+        card.addEventListener('animationend', () => card.classList.remove('hit'), { once: true });
+
+        setTimeout(() => {
+          if (minionBtn) {
+            minionBtn.disabled    = false;
+            minionBtn.textContent = '↩ Zkusit znovu';
+          }
+        }, 1500);
+      }
+    }
+
+    // ── Loading state ──
+    function setLoading(on) {
+      const btn   = document.getElementById('start-btn');
+      const obsah = document.getElementById('obsah');
+
+      if (on) {
+        btn.disabled    = true;
+        btn.textContent = '⏳ Generuji…';
+        obsah.innerHTML = `
+          <div class="empty-state">
+            <span class="icon">🤖</span>
+            AI připravuje tvé lekce…
+          </div>`;
+      } else {
+        btn.disabled    = false;
+        btn.textContent = '⚔️ Začít Lov';
+      }
+    }
+
+    // ── Odstraní Markdown fences (```json ... ```) z textu ──
+    function stripMarkdown(text) {
+      return text
+        .replace(/^```(?:json)?\s*/i, '')
+        .replace(/\s*```\s*$/i, '')
+        .trim();
+    }
+
+    // Zabrání duplicitě "Lekce N: Lekce N: Název" — odstraní prefix pokud ho AI přidala
+    function normalizujNazevLekce(cislo, nazev) {
+      // Odstraní "Lekce N:", "Lekce N.", "Lekce:" i s různými mezerami (case-insensitive)
+      const bezPrefixu = nazev
+        .replace(/^lekce\s*\d*\s*[:.]\s*/i, '')
+        .trim();
+      return `Lekce ${cislo}: ${bezPrefixu}`;
+    }
+
+    // ── Pomocná funkce: zavolej OpenAI a vrať parsed JSON ──
+    async function openaiJSON(systemMsg, userMsg) {
+      const response = await fetch(API_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type':  'application/json',
+          'Authorization': 'Bearer ' + API_KEY,
+        },
+        body: JSON.stringify({
+          model: 'gpt-4o-mini',
+          messages: [
+            { role: 'system', content: systemMsg },
+            { role: 'user',   content: userMsg   },
+          ],
+        }),
+      });
+
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        throw new Error(err?.error?.message || `HTTP ${response.status}`);
+      }
+
+      const data = await response.json();
+      const raw  = data?.choices?.[0]?.message?.content ?? '';
+      return JSON.parse(stripMarkdown(raw));
+    }
+
+    // ── Generuj lekce podle levelu ──
+    async function fetchLekceFromGemini(tema, level) {
+      const pocetMinionu = level === 1 ? 5 : 10;
+      const celkem       = pocetMinionu + 1; // +1 Boss
+
+      const userMsg =
+        `Vytvoř ${celkem} lekcí pro téma "${tema}" na úrovni Level ${level}. ` +
+        `Prvních ${pocetMinionu} lekcí jsou jednoduché minion-lekce (základy). ` +
+        `Poslední lekce (index ${pocetMinionu}) je Boss Kapitoly – náročnější shrnutí. ` +
+        `Vrať POUZE čistý JSON: {"lekce": [{"nazev": "...", "strucny_obsah": "..."}]}`;
+
+      const parsed = await openaiJSON('Jsi RPG Mentor. Vracíš POUZE čistý JSON bez keců.', userMsg);
+
+      if (!Array.isArray(parsed?.lekce) || parsed.lekce.length === 0) {
+        throw new Error('Neplatný formát odpovědi od AI.');
+      }
+
+      return parsed.lekce.map(l => ({
+        title: l.nazev         ?? l.title ?? 'Lekce',
+        desc:  l.strucny_obsah ?? l.desc  ?? '',
+      }));
+    }
+
+    // ── Generuj kvíz pro miniona (True/False nebo A/B) ──
+    async function fetchMinionKviz(tema, nazevLekce, level) {
+      const obtiznost = level === 1 ? 'velmi jednoduchá (True/False nebo 2 jasné možnosti)' : 'středně těžká (2 možnosti)';
+      const systemMsg =
+        `Jsi přísný zkoušející odborných znalostí. Vracíš POUZE čistý JSON bez keců. ` +
+        `NIKDY nevymýšlej herní prvky (lokace, předměty, XP). Soustřeď se výhradně na odborný obsah.`;
+      const userMsg =
+        `Tématem kapitoly je: "${tema}". Konkrétní lekce: "${nazevLekce}". ` +
+        `Vygeneruj ${obtiznost} kontrolní otázku, která prověří znalost obsahu lekce "${nazevLekce}". ` +
+        `IGNORUJ herní mechaniky. Soustřeď se POUZE na odborný obsah tématu "${tema}". ` +
+        `Vrať POUZE čistý JSON: {"otazka": "...", "moznosti": ["...", "..."], "spravna": 0} ` +
+        `kde "spravna" je index správné odpovědi (0 nebo 1).`;
+
+      const parsed = await openaiJSON(systemMsg, userMsg);
+
+      if (!parsed?.otazka || !Array.isArray(parsed?.moznosti)) {
+        throw new Error('Neplatný formát kvízu.');
+      }
+      return parsed;
+    }
+
+    // ── Boss Fight: načti otázku z OpenAI ──
+    async function vyzvatBosse(btn) {
+      const card       = btn.closest('.lesson-card');
+      const nazev      = card.dataset.title;
+      const tema       = document.getElementById('tema-input').value.trim() || 'Základy Promptování';
+      const pocetMozn  = state.level >= 2 ? 4 : 3;
+      const pismena    = ['A', 'B', 'C', 'D'].slice(0, pocetMozn);
+
+      btn.disabled    = true;
+      btn.textContent = '⏳ Boss se připravuje…';
+
+      card.querySelector('.boss-fight')?.remove();
+
+      const bossEl = document.createElement('div');
+      bossEl.className = 'boss-fight';
+      bossEl.innerHTML = `
+        <div class="boss-header">
+          <span class="boss-icon">👹</span>
+          <span class="boss-label">Boss Fight · Level ${state.level}</span>
+        </div>
+        <div class="boss-question">⏳ Boss formuluje útok…</div>
+      `;
+      card.appendChild(bossEl);
+      bossEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+      try {
+        const moznostiFormat = pismena.map(p => `"${p}: ..."`).join(', ');
+        const spravnaMax     = pocetMozn - 1;
+
+        // Sestav kontext ze splněných lekcí; záloha = obecné téma
+        const seznamLekcí = state.lekce.length > 0
+          ? state.lekce.map(l => `  Lekce ${l.cislo}: ${l.title} — ${l.desc}`).join('\n')
+          : `  Obecné téma: ${tema}`;
+
+        const systemMsg =
+          `Jsi přísný odborný zkoušející. Vracíš POUZE čistý JSON bez jakéhokoli okolního textu. ` +
+          `ABSOLUTNĚ ZAPOMEŇ na RPG, hry, lokace, předměty, XP a magie — pokud to není přímo tématem výuky. ` +
+          `Soustřeď se výhradně na technickou a odbornou podstatu zadaného tématu.`;
+        const userMsg =
+          `Tématem je: "${tema}". Hráč právě prošel těmito lekcemi:\n${seznamLekcí}\n\n` +
+          `Vygeneruj jednu KONKRÉTNÍ a TĚŽKOU otázku (Level ${state.level}), která:\n` +
+          `- přímo prověří znalost obsahu výše uvedených lekcí,\n` +
+          `- je technická a specifická (např. "Který operátor se používá pro X?" nebo "Jaký je rozdíl mezi Y a Z?"),\n` +
+          `- NELZE na ni odpovědět selským rozumem bez znalosti tématu "${tema}",\n` +
+          `- NESMÍ se týkat her, RPG ani obecných frází.\n` +
+          `Vrať POUZE čistý JSON: {"otazka": "...", "moznosti": [${moznostiFormat}], "spravna": 0} ` +
+          `kde "spravna" je index správné odpovědi (0 až ${spravnaMax}).`;
+
+        const parsed = await openaiJSON(systemMsg, userMsg);
+
+        if (!parsed?.otazka || !Array.isArray(parsed?.moznosti)) {
+          throw new Error('Boss vrátil neplatná data.');
+        }
+
+        renderBossFight(bossEl, parsed, card, btn);
+        bossEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+      } catch (err) {
+        bossEl.querySelector('.boss-question').textContent = `⚠️ Boss selhal: ${err.message}`;
+        btn.disabled    = false;
+        btn.textContent = '💀 Vyzvat Bosse Kapitoly';
+      }
+    }
+
+    // ── Vykresli boss fight UI ──
+    function renderBossFight(bossEl, data, card, bossBtn) {
+      const { otazka, moznosti, spravna } = data;
+      const pocet = state.lekce.length;
+      const rozsah = pocet > 0 ? `lekcí 1–${pocet}` : 'předchozích lekcí';
+
+      bossEl.innerHTML = `
+        <div class="boss-header">
+          <span class="boss-icon">👹</span>
+          <span class="boss-label">Boss Fight · Level ${state.level}</span>
+        </div>
+        <div style="font-size:.75rem;color:var(--muted);margin-bottom:10px;font-style:italic">
+          🧠 Prověřuji tvé znalosti z ${rozsah}…
+        </div>
+        <div class="boss-question">${otazka}</div>
+        <div class="answer-btns">
+          ${moznosti.map((m, i) => `
+            <button class="answer-btn" onclick="zpracujOdpoved(${i}, ${spravna}, this)">
+              ${m}
+            </button>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    // ── Zpracuj odpověď hráče ──
+    function zpracujOdpoved(zvolena, spravna, answerBtn) {
+      const bossEl  = answerBtn.closest('.boss-fight');
+      const card    = answerBtn.closest('.lesson-card');
+      const vsechny = bossEl.querySelectorAll('.answer-btn');
+      const bossBtn = card.querySelector('.btn-boss');
+
+      // Zamkni všechna tlačítka
+      vsechny.forEach(b => { b.disabled = true; });
+
+      // Odstraň starý výsledek
+      bossEl.querySelector('.boss-result')?.remove();
+
+      const result = document.createElement('div');
+      result.className = 'boss-result';
+
+      if (zvolena === spravna) {
+        // ── SPRÁVNĚ ──
+        answerBtn.classList.add('correct');
+        result.classList.add('win');
+        result.textContent = `🏆 Boss Kapitoly poražen! → Level ${state.level + 1}!`;
+        bossEl.appendChild(result);
+
+        card.classList.add('done');
+        bossBtn.disabled          = true;
+        bossBtn.dataset.defeated  = '1';
+        bossBtn.textContent       = '✅ Boss Poražen';
+        bossBtn.style.background  = 'transparent';
+        bossBtn.style.color       = '#eab308';
+        bossBtn.style.borderColor = '#ca8a04';
+        bossBtn.style.boxShadow   = '0 0 12px rgba(234,179,8,.35)';
+
+        levelUp();
+        poslatDataDon8n();
+
+        // Tlačítko Pokračovat na další level
+        const pokracovatBtn = document.createElement('button');
+        pokracovatBtn.className   = 'btn-pokracovat';
+        pokracovatBtn.textContent = `⚔️ Pokračovat na Level ${state.level}`;
+        pokracovatBtn.onclick     = () => {
+          pokracovatBtn.disabled    = true;
+          pokracovatBtn.textContent = '⏳ Generuji nové lekce…';
+          // Scroll nahoru k profilu hráče před generováním
+          document.querySelector('.layout').firstElementChild
+            .scrollIntoView({ behavior: 'smooth', block: 'start' });
+          setTimeout(() => zacitLov(), 600);
+        };
+        bossEl.appendChild(pokracovatBtn);
+        // Scroll na tlačítko Pokračovat
+        pokracovatBtn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+      } else {
+        // ── ŠPATNĚ ──
+        answerBtn.classList.add('wrong');
+        vsechny[spravna].classList.add('correct');
+
+        result.classList.add('loss');
+        result.textContent = '💀 Boss tě zasáhl! Zkus to znovu.';
+        bossEl.appendChild(result);
+
+        bossEl.classList.remove('shake');
+        void bossEl.offsetWidth;
+        bossEl.classList.add('shake');
+        bossEl.addEventListener('animationend', () => bossEl.classList.remove('shake'), { once: true });
+
+        card.classList.remove('hit');
+        void card.offsetWidth;
+        card.classList.add('hit');
+        card.addEventListener('animationend', () => card.classList.remove('hit'), { once: true });
+
+        setTimeout(() => {
+          bossBtn.disabled    = false;
+          bossBtn.textContent = '⚔️ Vyzvat Bosse znovu';
+        }, 1800);
+      }
+    }
+
+    // ── localStorage Historie ──
+    const HISTORIE_KEY = 'aiskillhunter_historie';
+
+    function nacistHistorii() {
+      try { return JSON.parse(localStorage.getItem(HISTORIE_KEY)) || []; }
+      catch { return []; }
+    }
+
+    function ulozitVitezstvi(zaznam) {
+      const historie = nacistHistorii();
+      historie.unshift(zaznam);             // nejnovější první
+      localStorage.setItem(HISTORIE_KEY, JSON.stringify(historie.slice(0, 5)));
+    }
+
+    function renderHistorie() {
+      const seznam  = document.getElementById('historie-seznam');
+      const historie = nacistHistorii();
+
+      if (historie.length === 0) {
+        seznam.innerHTML = '<div class="historie-prazdna">Zatím žádná vítězství. Jdi porazit Bosse! 💪</div>';
+        return;
+      }
+
+      seznam.innerHTML = historie.map(z => `
+        <div class="historie-row">
+          <div>
+            <div class="historie-tema">💀 ${z.tema}</div>
+            <div class="historie-meta">${z.datum}</div>
+          </div>
+          <div class="historie-meta">Postup na Level ${z.level}</div>
+          <span class="historie-badge">Boss Poražen</span>
+        </div>
+      `).join('');
+    }
+
+    function toggleHistorie() {
+      const panel = document.getElementById('historie-panel');
+      const btn   = document.querySelector('.btn-history');
+      const open  = panel.classList.toggle('open');
+      btn.textContent = open ? '🔼 Skrýt historii' : '🏆 Zobrazit moji historii';
+      if (open) renderHistorie();
+    }
+
+    // ── Konfety ──
+    function spustitKonfety() {
+      const end = Date.now() + 2200;
+      const colors = ['#00f0ff', '#a855f7', '#eab308', '#22c55e', '#f97316'];
+
+      (function frame() {
+        confetti({
+          particleCount: 5,
+          angle: 60,
+          spread: 55,
+          origin: { x: 0 },
+          colors,
+        });
+        confetti({
+          particleCount: 5,
+          angle: 120,
+          spread: 55,
+          origin: { x: 1 },
+          colors,
+        });
+        if (Date.now() < end) requestAnimationFrame(frame);
+      })();
+    }
+
+    // ── Odeslat data do n8n po poražení Bosse ──
+    async function poslatDataDon8n() {
+      const tema = document.getElementById('tema-input').value.trim() || 'Základy Promptování';
+
+      const currentLevel = Number(state.level);
+      const payload = {
+        hrac:   'Jméno Hráče',
+        level:  currentLevel,
+        tema:   tema,
+        zprava: `Boss poražen! Hráč postoupil na Level ${currentLevel}.`,
+      };
+
+      console.log('Data k odeslání:', JSON.stringify(payload));
+
+      // Ulož do localStorage + spusť konfety
+      ulozitVitezstvi({
+        tema,
+        level: state.level,
+        datum: new Date().toLocaleString('cs-CZ', { dateStyle: 'short', timeStyle: 'short' }),
+      });
+      spustitKonfety();
+
+      // Pokud je panel otevřen, obnov seznam
+      if (document.getElementById('historie-panel').classList.contains('open')) {
+        renderHistorie();
+      }
+
+      try {
+        console.log('Odesílám na produkční webhook...');
+        await fetch(CONFIG.N8N_WEBHOOK_URL, {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify(payload),
+        });
+        console.log('✅ Data úspěšně odeslána do n8n:', payload);
+      } catch (err) {
+        console.error('❌ Chyba při odesílání dat do n8n:', err);
+      }
+    }
+
+    // ── Začít Lov ──
+    async function zacitLov() {
+      const tema = document.getElementById('tema-input').value.trim() || 'Základy Pythonu';
+
+      setLoading(true);
+
+      try {
+        const lekce = await fetchLekceFromGemini(tema, state.level);
+        renderLekce(lekce);
+      } catch (err) {
+        const obsah = document.getElementById('obsah');
+        obsah.innerHTML = `
+          <div class="empty-state" style="border-color:rgba(249,115,22,.4);color:#f97316;">
+            <span class="icon">⚠️</span>
+            <strong>Chyba při načítání lekcí:</strong><br/>
+            <span style="font-size:.85rem;color:var(--muted);margin-top:6px;display:block">${err.message}</span>
+          </div>`;
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // ── Init ──
+    updateUI();
+    document.getElementById('tema-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') zacitLov();
+    });
+  </script>
+</body>
+</html>
